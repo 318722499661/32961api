@@ -6,7 +6,7 @@ export default async function handler(req, res) {
 
   let decodedUrl;
   try {
-    decodedUrl = decodeURIComponent(url);
+    decodedUrl = decodeURIComponent(url); // Decode once here to avoid double encoding
   } catch (error) {
     return res.status(400).json({ error: 'Invalid URL encoding' });
   }
@@ -72,8 +72,12 @@ export default async function handler(req, res) {
 function createProxyUrl(url, baseUrl) {
   if (!url) return url;
   const absoluteUrlPattern = /^https?:\/\//;
+  
+  // If the URL is not absolute, resolve it using baseUrl
   if (!absoluteUrlPattern.test(url)) {
-    return `/api/proxy?url=${encodeURIComponent(new URL(url, baseUrl).href)}`;
+    return `/api/proxy?url=${new URL(url, baseUrl).href}`; // Do not encode, pass as is
   }
-  return `/api/proxy?url=${encodeURIComponent(url)}`;
+
+  // For absolute URLs, just return the URL as is
+  return `/api/proxy?url=${url}`;  // Do not encode, pass as is
 }
