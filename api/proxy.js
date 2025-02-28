@@ -78,6 +78,6 @@ function createProxyUrl(url, baseUrl) {
     return `/api/proxy?url=${new URL(url, baseUrl).href}`; // Do not encode, pass as is
   }
 
-  // For absolute URLs, just return the URL as is
+  // For absolute URLs, just return the URL as is, with commas and other characters intact
   return `/api/proxy?url=${url}`;  // Do not encode, pass as is
 }
