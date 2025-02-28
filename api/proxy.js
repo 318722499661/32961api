@@ -6,7 +6,7 @@ export default async function handler(req, res) {
 
   let decodedUrl;
   try {
-    decodedUrl = decodeURIComponent(url); // Decode once here to avoid double encoding
+    decodedUrl = decodeURIComponent(url);
   } catch (error) {
     return res.status(400).json({ error: 'Invalid URL encoding' });
   }
@@ -29,24 +29,20 @@ export default async function handler(req, res) {
     if (contentType.includes('text/html')) {
       let htmlContent = response.data.toString('utf-8');
 
-      // Inject JS for debugging tools
       htmlContent = htmlContent.replace(/<\/body>/, `
         <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
         <script>eruda.init();</script>
         </body>
       `);
 
-      // Replace URLs in HTML (links, sources, actions, etc.)
       htmlContent = htmlContent.replace(/(<[^>]+)(href|src|action|data-src|data-href|poster)=["']([^"']+)["']/gi, (match, tag, attr, url) => {
         return `${tag}${attr}="${createProxyUrl(url, decodedUrl)}"`;
       });
 
-      // Handle iframe src links
       htmlContent = htmlContent.replace(/(<iframe[^>]+src=["'])([^"']+)["']/gi, (match, prefix, url) => {
         return `${prefix}${createProxyUrl(url, decodedUrl)}"`;
       });
 
-      // Handle image src links
       htmlContent = htmlContent.replace(/(<img[^>]+src=["'])([^"']+)["']/gi, (match, prefix, url) => {
         return `${prefix}${createProxyUrl(url, decodedUrl)}"`;
       });
@@ -55,6 +51,9 @@ export default async function handler(req, res) {
       res.status(response.status).send(htmlContent);
     } else if (contentType.includes('application/javascript') || contentType.includes('text/javascript')) {
       res.setHeader('Content-Type', 'application/javascript');
+      res.status(response.status).send(response.data);
+    } else if (contentType.includes('text/css')) {
+      res.setHeader('Content-Type', 'text/css');
       res.status(response.status).send(response.data);
     } else if (contentType.includes('image/') || contentType.includes('video/')) {
       res.setHeader('Content-Type', contentType);
@@ -72,12 +71,10 @@ export default async function handler(req, res) {
 function createProxyUrl(url, baseUrl) {
   if (!url) return url;
   const absoluteUrlPattern = /^https?:\/\//;
-  
-  // If the URL is not absolute, resolve it using baseUrl
+
   if (!absoluteUrlPattern.test(url)) {
-    return `/api/proxy?url=${new URL(url, baseUrl).href}`; // Do not encode, pass as is
+    return `/api/proxy?url=${new URL(url, baseUrl).href}`;
   }
 
-  // For absolute URLs, just return the URL as is, with commas and other characters intact
-  return `/api/proxy?url=${url}`;  // Do not encode, pass as is
+  return `/api/proxy?url=${url}`;
 }
