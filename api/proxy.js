@@ -29,17 +29,25 @@ export default async function handler(req, res) {
     if (contentType.includes('text/html')) {
       let htmlContent = response.data.toString('utf-8');
 
+      // Inject JS for debugging tools
       htmlContent = htmlContent.replace(/<\/body>/, `
         <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
         <script>eruda.init();</script>
         </body>
       `);
 
-      htmlContent = htmlContent.replace(/(<[^>]+)(href|src|action|data-src|data-href)=["']([^"']+)["']/gi, (match, tag, attr, url) => {
+      // Replace URLs in HTML (links, sources, actions, etc.)
+      htmlContent = htmlContent.replace(/(<[^>]+)(href|src|action|data-src|data-href|poster)=["']([^"']+)["']/gi, (match, tag, attr, url) => {
         return `${tag}${attr}="${createProxyUrl(url, decodedUrl)}"`;
       });
 
+      // Handle iframe src links
       htmlContent = htmlContent.replace(/(<iframe[^>]+src=["'])([^"']+)["']/gi, (match, prefix, url) => {
+        return `${prefix}${createProxyUrl(url, decodedUrl)}"`;
+      });
+
+      // Handle image src links
+      htmlContent = htmlContent.replace(/(<img[^>]+src=["'])([^"']+)["']/gi, (match, prefix, url) => {
         return `${prefix}${createProxyUrl(url, decodedUrl)}"`;
       });
 
